@@ -1,0 +1,29 @@
+name: Teste de carga
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  carga:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      serverest:
+        image: paulogoncalvesbh/serverest:3.5.0
+        ports:
+          - 3000:3000
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: grafana/setup-k6-action@v1.3.0
+        with:
+          k6-version: '2.4.0'
+
+      - name: Aguardar a API de produtos
+        run: curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:3000/produtos --output /dev/null
+
+      - name: Executar a rampa e avaliar os thresholds
+        run: k6 run test/produtos.js
